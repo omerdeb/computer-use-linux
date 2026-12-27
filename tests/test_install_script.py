@@ -1,8 +1,11 @@
+import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+INSTALL_SH = ROOT / "install.sh"
 
 
 class TestShellScriptsSyntax(unittest.TestCase):
@@ -19,6 +22,46 @@ class TestShellScriptsSyntax(unittest.TestCase):
             self.assertTrue(path.is_file(), f"missing script: {rel}")
             r = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, f"{rel}: {r.stderr}")
+
+
+class TestInstallScript(unittest.TestCase):
+    def _run(self, *args: str, bin_dir: Path | None = None) -> subprocess.CompletedProcess:
+        env = os.environ.copy()
+        if bin_dir is not None:
+            env["CUL_BIN"] = str(bin_dir)
+        return subprocess.run(
+            ["bash", str(INSTALL_SH), *args],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    def test_help_flag(self):
+        for flag in ("-h", "--help"):
+            with self.subTest(flag=flag):
+                r = self._run(flag)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("Usage:", r.stdout)
+                self.assertIn("--dry-run", r.stdout)
+
+    def test_dry_run_does_not_write_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_dir = Path(tmp) / "bin"
+            r = self._run("--dry-run", bin_dir=bin_dir)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertFalse(bin_dir.exists(), "dry-run must not create CUL_BIN")
+            for name in (
+                "computer-use-linux",
+                "computer-use-linux-agent",
+                "computer-use-linux-http",
+                "computer-use-linux-mcp",
+            ):
+                self.assertIn(str(bin_dir / name), r.stdout)
+
+    def test_unknown_flag_rejected(self):
+        r = self._run("--no-such-flag")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("unknown option", r.stderr.lower())
 
 
 if __name__ == "__main__":
