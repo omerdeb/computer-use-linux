@@ -1,7 +1,7 @@
-# Computer Use Linux HTTP adaptörü — systemd KULLANICI servisi.
-# Masaüstüne erişmesi için kullanıcının grafik oturumuyla başlar ve onunla
-# kapanır. deploy/install-service.sh @ROOT@/@PYTHON@ yerlerini doldurup
-# ~/.config/systemd/user/ altına kurar; ayarlar http.env dosyasındadır.
+# Computer Use Linux HTTP adapter — systemd USER service.
+# Starts and stops with the user's graphical session so it can access the
+# desktop. deploy/install-service.sh substitutes @ROOT@/@PYTHON@ and installs
+# it under ~/.config/systemd/user/; settings live in http.env.
 [Unit]
 Description=Computer Use Linux HTTP adapter (desktop control for AI agents)
 After=graphical-session.target
@@ -15,8 +15,8 @@ ExecStart=@PYTHON@ @ROOT@/adapters/http/server.py --host ${CUL_HOST} --port ${CU
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=yes
-# PrivateTmp kullanılmaz: tmux soketleri /tmp altında, kullanıcının
-# oturumlarıyla aynı yerde kalmalı.
+# Do not enable PrivateTmp: tmux sockets live under /tmp and must stay
+# in the same namespace as the user's sessions.
 
 [Install]
 WantedBy=graphical-session.target
