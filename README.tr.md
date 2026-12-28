@@ -15,6 +15,11 @@
     <a href="#platform-desteği"><img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-0c0f14?style=flat-square" alt="Platform: Linux | Windows | macOS"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="Lisans: MIT"></a>
   </p>
+
+  <p align="center">
+    Sponsorumuz<br>
+    <a href="https://sentry.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sentry-wordmark-light.svg"><img src="./docs/assets/sentry-wordmark-dark.svg" alt="Sentry" width="150"></picture></a>
+  </p>
 </div>
 
 ## Yolunu seç
@@ -265,15 +270,4 @@ Girdi enjeksiyonu testleri gerçek masaüstüne ve farene dokunmayan izole ortam
 
 <a href="https://github.com/omerdeb/computer-use-linux/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=omerdeb/computer-use-linux" alt="computer-use-linux katkıda bulunanları" />
-</a>
-
-### Sponsorlar
-
-[Sentry](https://sentry.io/), Sentry for Good programı kapsamında Business planıyla Computer Use Linux'a sponsor oluyor.
-
-<a href="https://sentry.io/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sentry-wordmark-light.svg">
-    <img src="./docs/assets/sentry-wordmark-dark.svg" alt="Sentry" width="180">
-  </picture>
 </a>

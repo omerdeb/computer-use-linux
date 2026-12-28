@@ -16,6 +16,11 @@
     <a href="#platform-support"><img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-0c0f14?style=flat-square" alt="Platform: Linux | Windows | macOS"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8f8a7f?style=flat-square" alt="License: MIT"></a>
   </p>
+
+  <p align="center">
+    Sponsored by<br>
+    <a href="https://sentry.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sentry-wordmark-light.svg"><img src="./docs/assets/sentry-wordmark-dark.svg" alt="Sentry" width="150"></picture></a>
+  </p>
 </div>
 
 ## Choose your path
@@ -266,15 +271,4 @@ Most `good first issue`s run 100% headless (no desktop session needed) and take 
 
 <a href="https://github.com/omerdeb/computer-use-linux/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=omerdeb/computer-use-linux" alt="Contributors to computer-use-linux" />
-</a>
-
-### Sponsors
-
-[Sentry](https://sentry.io/) sponsors Computer Use Linux with a Business plan through its Sentry for Good program.
-
-<a href="https://sentry.io/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sentry-wordmark-light.svg">
-    <img src="./docs/assets/sentry-wordmark-dark.svg" alt="Sentry" width="180">
-  </picture>
 </a>
