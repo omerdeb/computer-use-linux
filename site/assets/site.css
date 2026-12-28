@@ -649,6 +649,10 @@ html:not(.js) .os-panel + .os-panel { margin-top: 56px; padding-top: 40px; borde
 
 /* ==================================================================== ALT */
 .foot { border-top: 1px solid var(--rule); padding: 26px 0 40px; font-size: .9rem; color: var(--ink-3); }
+.foot-sponsor { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.foot-sponsor a { display: inline-flex; align-items: center; min-height: 44px; }
+.foot-sponsor svg { display: block; width: 108px; height: auto; fill: #ffffff; }
+:root[data-theme="light"] .foot-sponsor svg { fill: #181225; }
 .foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .foot-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 600; }
 .foot-brand .brand-mark { width: 22px; height: 22px; }

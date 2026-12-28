@@ -504,7 +504,7 @@ S = {
         "cta_h": "Give your agent the desktop.",
         "cta_p": "Unpack, install, approve once. For questions about the project, a partnership or an investment, write to us.",
         "talk": "Talk to us", "foot_former": "Tux by Larry Ewing, drawn with The GIMP.", "foot_contact": "Contact",
-        "foot_security": "Security", "foot_contributing": "Contributing",
+        "foot_sponsor": "Sponsored by", "foot_security": "Security", "foot_contributing": "Contributing",
 
         "other_lang": "tr", "other_lang_label": "TR", "other_lang_name": "Türkçe", "other_lang_href": "/tr/",
         "home": "/", "path": "/", "media": "media/", "lang": "en", "og_locale": "en_US",
@@ -796,7 +796,7 @@ S = {
         "cta_h": "Ajanına masaüstünü ver.",
         "cta_p": "Aç, kur, bir kez onayla. Proje, iş birliği ya da yatırım hakkında sorularınız için bize yazın.",
         "talk": "Bizimle konuşun", "foot_former": "Tux: Larry Ewing, The GIMP ile çizildi.", "foot_contact": "İletişim",
-        "foot_security": "Güvenlik", "foot_contributing": "Katkı",
+        "foot_sponsor": "Sponsorumuz", "foot_security": "Güvenlik", "foot_contributing": "Katkı",
 
         "other_lang": "en", "other_lang_label": "EN", "other_lang_name": "English", "other_lang_href": "/",
         "home": "/tr/", "path": "/tr/", "media": "../media/", "lang": "tr", "og_locale": "tr_TR",
