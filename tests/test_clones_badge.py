@@ -9,9 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = ROOT / ".github/scripts/update_clones_badge.py"
 BADGE_URL = (
-    "https://img.shields.io/endpoint?url="
-    "https%3A%2F%2Fraw.githubusercontent.com%2Fomerdeb%2Fcomputer-use-linux%2Fbadges%2Fclones.json"
-    "&style=flat-square&color=1b5ea8"
+    "https://raw.githubusercontent.com/omerdeb/omerdeb/output/computer-use-linux-clones.svg"
 )
 
 
