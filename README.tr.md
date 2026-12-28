@@ -266,3 +266,14 @@ Girdi enjeksiyonu testleri gerçek masaüstüne ve farene dokunmayan izole ortam
 <a href="https://github.com/omerdeb/computer-use-linux/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=omerdeb/computer-use-linux" alt="computer-use-linux katkıda bulunanları" />
 </a>
+
+### Sponsorlar
+
+[Sentry](https://sentry.io/), Sentry for Good programı kapsamında Business planıyla Computer Use Linux'a sponsor oluyor.
+
+<a href="https://sentry.io/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/sentry-wordmark-light.svg">
+    <img src="./docs/assets/sentry-wordmark-dark.svg" alt="Sentry" width="180">
+  </picture>
+</a>
