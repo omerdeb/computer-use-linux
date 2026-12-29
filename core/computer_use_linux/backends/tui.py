@@ -207,6 +207,28 @@ def _console_encoding() -> str:
         return "utf-8"
 
 
+_KILL_GRACE = 3.0       # seconds to wait for a killed command to release its pipes
+
+
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Windows: kill a process together with everything it started.
+
+    ``proc.kill()`` ends only cmd.exe; its children would keep running. taskkill
+    finds them through their parent, so it has to run while cmd.exe is alive.
+    """
+    try:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=5,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        proc.kill()                          # taskkill missing or failed
+    except OSError:
+        pass
+
+
 class _PipeSession:
     """Windows: borularla bağlı kalıcı cmd.exe. Çıktı arka iş parçacığında birikir.
 
@@ -517,19 +539,34 @@ class TuiBackend(Backend):
         return self._run_pty(command, session, timeout)
 
     def _run_pipe(self, command: str, session: str, timeout: float) -> CommandResult:
-        """Windows: komutu cmd.exe ile tek seferlik çalıştır."""
+        """Windows: komutu cmd.exe ile tek seferlik çalıştır.
+
+        ``subprocess.run(timeout=...)`` is not enough here: it kills only
+        cmd.exe and then waits without a limit for the pipes, which the program
+        started by cmd.exe still holds open.
+        """
+        proc = subprocess.Popen(command, shell=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        timed_out = False
         try:
-            r = subprocess.run(command, shell=True, capture_output=True,
-                               timeout=max(timeout, 0.1),
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except subprocess.TimeoutExpired as e:
-            out = (e.stdout or b"") + (e.stderr or b"")
-            return CommandResult(output=out.decode(_console_encoding(), "replace").rstrip(),
-                                 exit_code=-1, session=session, timed_out=True)
+            stdout, stderr = proc.communicate(timeout=max(timeout, 0.1))
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            _kill_tree(proc)
+            try:
+                stdout, stderr = proc.communicate(timeout=_KILL_GRACE)
+            except subprocess.TimeoutExpired:
+                # a process outside the tree inherited the pipes: do not wait for it
+                stdout = stderr = b""
+        except BaseException:                # e.g. Ctrl+C: leave nothing running
+            _kill_tree(proc)
+            raise
         enc = _console_encoding()
-        out = r.stdout.decode(enc, "replace") + r.stderr.decode(enc, "replace")
+        out = (stdout or b"").decode(enc, "replace") + (stderr or b"").decode(enc, "replace")
         return CommandResult(output=out.replace("\r\n", "\n").rstrip(),
-                             exit_code=r.returncode, session=session)
+                             exit_code=-1 if timed_out else proc.returncode,
+                             session=session, timed_out=timed_out)
 
     # ------------------------------------------------------------ ekran oku
     def read_screen(self, session: str = "default") -> str:
