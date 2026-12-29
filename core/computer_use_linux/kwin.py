@@ -216,7 +216,7 @@ def _run_script_impl(js_template: str, timeout: float = 4.0, **fields: str) -> A
             f.write(js)
         sid = int(scripting.loadScript(path, plugin, signature="ss"))
         if sid < 0:
-            raise RuntimeError("KWin betiği yüklenemedi")
+            raise RuntimeError("failed to load KWin script")
         script = bus.get_object("org.kde.KWin", f"/Scripting/Script{sid}")
         dbus.Interface(script, "org.kde.kwin.Script").run()
         def _expire():
@@ -237,7 +237,7 @@ def _run_script_impl(js_template: str, timeout: float = 4.0, **fields: str) -> A
         bus.release_name(service)
         del name
     if "payload" not in box:
-        raise TimeoutError("KWin betiği yanıt vermedi")
+        raise TimeoutError("KWin script did not respond")
     return json.loads(box["payload"])
 
 
@@ -259,7 +259,7 @@ def move_window(window_id: str, x: int, y: int) -> bool:
 
 def resize_window(window_id: str, width: int, height: int) -> bool:
     if int(width) <= 0 or int(height) <= 0:
-        raise ValueError(f"geçersiz pencere boyutu: {width}x{height}")
+        raise ValueError(f"invalid window size: {width}x{height}")
     body = (f"if (w.minimized) w.minimized = false; const g = w.frameGeometry; "
             f"w.frameGeometry = {{x: g.x, y: g.y, width: {int(width)}, height: {int(height)}}};")
     return bool(_run_script(_ACT_JS, wid=json.dumps(window_id), body=body))
@@ -349,7 +349,7 @@ class Watcher:
             while w._data is None and time.monotonic() < end:
                 w._drain(block=True)
             if w._data is None:
-                raise TimeoutError("izleyici betiği ilk listeyi göndermedi")
+                raise TimeoutError("watcher script did not send the initial list")
             return w
         except Exception as e:
             sys.stderr.write(f"computer-use-linux: KWin izleyici kullanılamıyor ({e}); "
@@ -393,7 +393,7 @@ class Watcher:
                 f.write(_WATCH_JS % {"service": self._service})
             sid = int(self._scripting.loadScript(path, self._plugin, signature="ss"))
             if sid < 0:
-                raise RuntimeError("KWin izleyici betiği yüklenemedi")
+                raise RuntimeError("failed to load KWin watcher script")
             script = bus.get_object("org.kde.KWin", f"/Scripting/Script{sid}")
             dbus.Interface(script, "org.kde.kwin.Script").run()
         finally:
