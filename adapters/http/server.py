@@ -60,6 +60,7 @@ import json
 import math
 import os
 import secrets
+import socket
 import ssl
 import sys
 import threading
@@ -421,6 +422,23 @@ class Handler(BaseHTTPRequestHandler):
 FROM_SHOT_DEFAULT = os.environ.get("CUL_HTTP_FROM_SHOT", "0") == "1"
 
 
+def _is_ipv6(host: str) -> bool:
+    return ":" in host
+
+
+def _make_server(host: str, port: int) -> ThreadingHTTPServer:
+    """Bind the server; http.server opens IPv4 sockets only unless told otherwise."""
+    class Server(ThreadingHTTPServer):
+        address_family = socket.AF_INET6 if _is_ipv6(host) else socket.AF_INET
+
+    return Server((host, port), Handler)
+
+
+def _netloc(host: str, port: int) -> str:
+    """host:port for a URL; an IPv6 address needs brackets."""
+    return f"[{host}]:{port}" if _is_ipv6(host) else f"{host}:{port}"
+
+
 def build_parser() -> argparse.ArgumentParser:
     from computer_use_linux import __version__
     p = argparse.ArgumentParser(
@@ -480,9 +498,9 @@ def main(argv=None) -> int:
         print("HATA: --tls-cert ve --tls-key birlikte verilmeli.", file=sys.stderr)
         return 2
     try:
-        srv = ThreadingHTTPServer((a.host, a.port), Handler)
+        srv = _make_server(a.host, a.port)
     except OSError as e:
-        print(f"HATA: {a.host}:{a.port} dinlenemiyor: {e}", file=sys.stderr)
+        print(f"HATA: {_netloc(a.host, a.port)} dinlenemiyor: {e}", file=sys.stderr)
         return 2
     scheme = "http"
     if a.tls_cert:
@@ -498,7 +516,7 @@ def main(argv=None) -> int:
         srv.socket = ctx.wrap_socket(srv.socket, server_side=True,
                                      do_handshake_on_connect=False)
         scheme = "https"
-    print(f"Computer Use Linux HTTP: {scheme}://{a.host}:{a.port}  (token: {'var' if TOKEN else 'yok'})",
+    print(f"Computer Use Linux HTTP: {scheme}://{_netloc(a.host, a.port)}  (token: {'var' if TOKEN else 'yok'})",
           flush=True)
     try:
         srv.serve_forever()
