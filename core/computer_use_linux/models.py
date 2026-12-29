@@ -164,7 +164,7 @@ class Element:
         detail: 'minimal' | 'compact' (varsayılan) | 'full'.
         """
         if detail not in ("minimal", "compact", "full"):
-            raise ValueError(f"geçersiz ağaç ayrıntı düzeyi: {detail!r}")
+            raise ValueError(f"invalid tree detail level: {detail!r}")
         return "\n".join(self._lines(indent, max_name, refs, interactive, root=True, detail=detail))
 
     def _has_ref(self, refs: dict[str, str]) -> bool:
@@ -249,10 +249,10 @@ class Screenshot:
     @staticmethod
     def _validate_scale(val: float, name: str) -> float:
         if isinstance(val, bool):
-            raise ValueError(f"geçersiz ölçek ({name}): {val!r}")
+            raise ValueError(f"invalid scale ({name}): {val!r}")
         s = float(val)
         if not math.isfinite(s) or s <= 0.0:
-            raise ValueError(f"geçersiz ölçek ({name}): {val!r}")
+            raise ValueError(f"invalid scale ({name}): {val!r}")
         return s
 
     @property
@@ -266,7 +266,7 @@ class Screenshot:
     def to_screen_float(self, x: float, y: float, strict_bounds: bool = False) -> tuple[float, float]:
         xf, yf = float(x), float(y)
         if not (math.isfinite(xf) and math.isfinite(yf)):
-            raise ValueError(f"sonlu olmayan görüntü koordinatı: ({x!r}, {y!r})")
+            raise ValueError(f"non-finite image coordinate: ({x!r}, {y!r})")
         sx = self.eff_scale_x
         sy = self.eff_scale_y
         if strict_bounds:
@@ -304,7 +304,7 @@ class Screenshot:
     def to_image(self, sx: float, sy: float) -> tuple[float, float]:
         sxf, syf = float(sx), float(sy)
         if not (math.isfinite(sxf) and math.isfinite(syf)):
-            raise ValueError(f"sonlu olmayan ekran koordinatı: ({sx!r}, {sy!r})")
+            raise ValueError(f"non-finite screen coordinate: ({sx!r}, {sy!r})")
         return (
             (sxf - float(self.origin[0])) * self.eff_scale_x,
             (syf - float(self.origin[1])) * self.eff_scale_y,
