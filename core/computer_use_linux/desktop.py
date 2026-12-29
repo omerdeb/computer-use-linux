@@ -909,7 +909,7 @@ class ComputerUseLinux:
                 info = gui.focused_info(gref)
                 if info is not None and not info.get("editable") and info.get("role") != "terminal":
                     self.last_input_warning = (
-                        f"odaktaki öğe düzenlenebilir görünmüyor ([{info.get('role')}] {info.get('name','')})"
+                        f"focused element does not appear editable ([{info.get('role')}] {info.get('name','')})"
                     )
             except Exception:
                 pass
