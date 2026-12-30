@@ -994,7 +994,7 @@ def render(lang: str, st: dict[str, int]) -> str:
         "https://x.com/omer_deb",
         "https://kick.com/omerdeb",
         "https://computeruselinux.vercel.app",
-        "https://zenbrowserlite.vercel.app",
+        "https://drowsebrowser.vercel.app",
         "https://nexguard.duckdns.org",
     ]
     graph = [
