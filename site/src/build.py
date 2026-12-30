@@ -13,6 +13,7 @@ Sayfadaki her sayı ölçülmüş bir değerdir:
                         platform matrisindeki kanallar da bu tablodan okunur
   - harness             docs/HARNESSES.md ilk tablosunun satırları
   - test paketi         tests/run_all.sh içindeki run satırları (+ sandbox'takiler)
+  - CI paketi           .github/workflows/ci.yml içindeki test dosyaları
   - Python satırı       core/ ve adapters/ altındaki .py dosyalarının satır toplamı
   - indirme boyutları   site/download/ altındaki gerçek dosyalar
 Bir sayı okunamazsa derleme durur; sayfaya tahmin yazılmaz.
@@ -159,6 +160,7 @@ def stats() -> dict[str, int]:
         "platforms": len(readme_matrix()[0]),
         "harnesses": len(harness_names()),
         "suites": len(re.findall(r'^run "', run_all, re.M)),
+        "ci_suites": len(set(re.findall(r"\btest_\w+\.py\b", read(".github/workflows/ci.yml")))),
         "sandbox_suites": len(re.findall(r'^run ".*tests/(?:sway_|gnome_)?sandbox\.sh', run_all, re.M)),
         "py_lines": py_lines,
     }
@@ -397,7 +399,7 @@ S = {
         "sh2": "X11 (XTEST, EWMH), Sway and Hyprland (their own IPC) behind the same commands; on Sway the mouse needs no extra package",
         "sh3": "Reading and typing into open Konsole tabs and tmux panes",
         "sh4": "{{mcp_tools}} MCP tools, {{cli_cmds}} CLI commands, an HTTP API and a text loop for models without tool calling",
-        "sh5": "All {{suites}} test suites: 36 offline headless suites in CI (Python 3.11–3.13) plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes",
+        "sh5": "{{ci_suites}} offline headless test suites in CI (Python 3.11–3.13), plus isolated Wayland/KWin, Xvfb, headless Sway, headless GNOME, and Wine sandboxes",
         "sh6": "Windows: Win32 windows, Unicode input through SendInput, GDI screenshots, UI Automation, reading and typing into open consoles",
         "sh7": "macOS preview: Quartz input, CGWindowList windows, the accessibility tree, Terminal.app, iTerm2 and tmux",
         "sh8": "A pip package: <code>pip install .[all]</code> on Linux, Windows and macOS",
@@ -457,7 +459,7 @@ S = {
         "f2_t": "Gives your pointer back", "f2_d": "There is one pointer. A click borrows it and puts it back where it was.",
         "f3_t": "No root, no admin", "f3_d": "No <code>/dev/uinput</code>, no driver, no service running as another user. On Windows it runs as you; windows running as administrator stay out of reach unless Computer Use Linux is elevated too.",
         "f4_t": "Closed to the network", "f4_d": "The HTTP adapter will not listen beyond localhost without a token of at least 24 characters. The token can live in a file instead of the command line, and traffic can run over TLS. Requests from a browser are refused, so a web page cannot drive your desktop through localhost.",
-        "f5_t": "Tested where it can't hurt you", "f5_d": "Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus 36 offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.",
+        "f5_t": "Tested where it can't hurt you", "f5_d": "Input tests run in a throwaway desktop with its own D-Bus, a virtual KWin, its own portal and PipeWire. X11 runs in Xvfb, Windows in its own Wine prefix on a headless display, plus {{ci_suites}} offline unit/logic suites run in headless CI on Python 3.11–3.13. Permission boundaries are documented in <code>SECURITY.md</code>.",
         "limits_h": "Limits",
         "l1": "Linux: KDE Plasma 6 on Wayland is tested on a real desktop, X11 on a real X server (Xvfb), Sway on a real headless compositor, GNOME Shell 48 on a real headless compositor, and Hyprland/i3/niri/labwc with fake IPC. The bundled GNOME Shell extension (<code>setup-gnome</code>) adds native window management and virtual-pen background input.",
         "l2": "Windows: tested on Wine 10, not yet on real Windows 10 or 11. Wine's UI Automation can't walk the control tree, so click by name is untested there. Windows running as administrator are reachable only when Computer Use Linux runs as administrator too (UIPI).",
@@ -689,7 +691,7 @@ S = {
         "sh2": "Aynı komutların arkasında X11 (XTEST, EWMH), Sway ve Hyprland (kendi IPC'leri); Sway'de fare için ek paket gerekmez",
         "sh3": "Açık Konsole sekmelerini ve tmux bölmelerini okuma ve onlara yazma",
         "sh4": "{{mcp_tools}} MCP aracı, {{cli_cmds}} CLI komutu, bir HTTP API ve tool calling'i olmayan modeller için metin döngüsü",
-        "sh5": "Toplam {{suites}} test paketi: CI'da Python 3.11–3.13 üzerinde 36 çevrimdışı başsız paket artı yalıtılmış Wayland/KWin, Xvfb, başsız Sway, başsız GNOME ve Wine sandbox'ları",
+        "sh5": "CI'da Python 3.11–3.13 üzerinde {{ci_suites}} çevrimdışı başsız test paketi, ayrıca yalıtılmış Wayland/KWin, Xvfb, başsız Sway, başsız GNOME ve Wine sandbox'ları",
         "sh6": "Windows: Win32 pencereleri, SendInput ile Unicode girdi, GDI ekran görüntüsü, UI Automation, açık konsolları okuma ve onlara yazma",
         "sh7": "macOS önizlemesi: Quartz girdisi, CGWindowList pencereleri, erişilebilirlik ağacı, Terminal.app, iTerm2 ve tmux",
         "sh8": "Bir pip paketi: Linux'ta, Windows'ta ve macOS'ta <code>pip install .[all]</code>",
@@ -749,7 +751,7 @@ S = {
         "f2_t": "İmlecini geri verir", "f2_d": "Ekranda tek imleç vardır. Tık onu ödünç alır ve eski yerine geri koyar.",
         "f3_t": "Root yok, yönetici yok", "f3_d": "<code>/dev/uinput</code> yok, sürücü yok, başka kullanıcı olarak çalışan servis yok. Windows'ta sizin hesabınızla çalışır; yönetici olarak çalışan pencerelere ancak Computer Use Linux da yönetici olarak çalışırsa ulaşır.",
         "f4_t": "Ağa kapalı", "f4_d": "HTTP adaptörü en az 24 karakterlik bir token olmadan localhost dışını dinlemez. Token komut satırı yerine bir dosyada durabilir, trafik TLS üzerinden akabilir. Tarayıcıdan gelen istekler reddedilir; bir web sayfası localhost üzerinden masaüstünüzü süremez.",
-        "f5_t": "Zarar veremeyeceği yerde test edilir", "f5_d": "Girdi testleri, kendi D-Bus'ı, sanal KWin'i, kendi portalı ve PipeWire'ı olan atılabilir bir masaüstünde koşar. X11 Xvfb'de, Windows ekransız bir görüntüde ayrı bir Wine prefix'inde çalışır; ayrıca 36 çevrimdışı birim/mantık paketi Python 3.11–3.13 üzerinde başsız CI'da koşar. Yetki sınırları <code>SECURITY.md</code> içinde belgelenmiştir.",
+        "f5_t": "Zarar veremeyeceği yerde test edilir", "f5_d": "Girdi testleri, kendi D-Bus'ı, sanal KWin'i, kendi portalı ve PipeWire'ı olan atılabilir bir masaüstünde koşar. X11 Xvfb'de, Windows ekransız bir görüntüde ayrı bir Wine prefix'inde çalışır; ayrıca {{ci_suites}} çevrimdışı birim/mantık paketi Python 3.11–3.13 üzerinde başsız CI'da koşar. Yetki sınırları <code>SECURITY.md</code> içinde belgelenmiştir.",
         "limits_h": "Sınırlar",
         "l1": "Linux: KDE Plasma 6 Wayland gerçek masaüstünde, X11 gerçek bir X sunucusunda (Xvfb), Sway gerçek bir ekransız compositor'da, GNOME Shell 48 gerçek bir ekransız compositor'da, Hyprland/i3/niri/labwc sahte IPC ile test edildi. Paket içi GNOME Shell eklentisi (<code>setup-gnome</code>) yerel pencere yönetimi ve sanal kalem ile arka plan girdisi açar.",
         "l2": "Windows: Wine 10 üzerinde test edildi; gerçek Windows 10/11'de doğrulanmadı. Wine'ın UI Automation'ı denetim ağacını gezemediği için isimle tıklama Wine'da sınanamadı. Yönetici olarak çalışan pencerelere yalnızca yönetici olarak çalışan Computer Use Linux ulaşır (UIPI).",
@@ -1142,7 +1144,7 @@ def main(argv: list[str] | None = None) -> int:
 - Batched execution (`do ... --after`) returning `+` / `-` / `~` UI diffs to reduce model turns.
 - Read and write directly to open terminals (Konsole D-Bus, tmux, kitty, wezterm, GNU screen with `/proc` TTY enrichment, Windows consoles, Terminal.app, iTerm2).
 - Parallel `--agent NAME` mode with per-agent daemons, distinct visible cursors, and validated serialized input leasing (`CUL_LEASE_TIMEOUT`).
-- Verified across {st['suites']} test suites (36 offline headless CI suites on Python 3.11–3.13 + isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes) spanning {st['py_lines']} lines of Python.
+- Verified by {st['ci_suites']} offline headless CI suites on Python 3.11–3.13, plus isolated Wayland/KWin, X11/Xvfb, headless Sway, headless GNOME, and Wine sandboxes; {st['py_lines']} lines of Python.
 
 ## Platforms & Compositors
 - Linux: KDE Plasma 6 (Wayland RemoteDesktop/ScreenCast portal + KWin), GNOME Shell 48 (bundled Shell extension + AT-SPI), Sway, Hyprland, i3, niri, labwc, X11 (XTEST, EWMH)

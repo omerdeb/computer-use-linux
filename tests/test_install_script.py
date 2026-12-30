@@ -25,6 +25,9 @@ class TestShellScriptsSyntax(unittest.TestCase):
         ]
         for rel in rel_scripts:
             path = ROOT / rel
+            # The downloadable package ships without site/.
+            if rel.startswith("site/") and not (ROOT / "site").is_dir():
+                continue
             self.assertTrue(path.is_file(), f"missing script: {rel}")
             r = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, f"{rel}: {r.stderr}")

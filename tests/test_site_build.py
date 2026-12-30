@@ -64,6 +64,7 @@ def _load_generator():
     return module
 
 
+@unittest.skipUnless(SITE.is_dir(), "the downloadable package ships without site/")
 class SiteBuildTest(unittest.TestCase):
     def test_generator_renders_from_current_sources(self):
         """A README edit that the generator cannot read must fail here, not at deploy time."""
