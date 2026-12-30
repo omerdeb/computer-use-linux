@@ -1,10 +1,12 @@
 """Offline integrity checks for the generated EN/TR landing pages.
 
-Verifies the committed output of ``site/src/build.py``: no unresolved
+Checks that ``site/src/build.py`` still renders from the current READMEs, and
+verifies its committed output: no unresolved
 ``{{placeholder}}`` tokens, every local ``assets/`` / ``media/`` reference
 exists on disk, and both language versions expose the same element IDs.
 """
 
+import importlib.util
 import re
 import unittest
 from pathlib import Path
@@ -55,7 +57,26 @@ def _local_asset_paths(page: Path):
             yield ref, resolved
 
 
+def _load_generator():
+    spec = importlib.util.spec_from_file_location("site_build", SITE / "src" / "build.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class SiteBuildTest(unittest.TestCase):
+    def test_generator_renders_from_current_sources(self):
+        """A README edit that the generator cannot read must fail here, not at deploy time."""
+        build = _load_generator()
+        stats = build.stats()
+        for lang in PAGES:
+            with self.subTest(lang=lang):
+                page = build.render(lang, stats)
+                self.assertEqual(TOKEN_RE.findall(page), [])
+                rows = build.readme_matrix(lang)[1]
+                matrix = page.split('<table class="pm">')[1].split("</table>")[0]
+                self.assertEqual(matrix.count('<th scope="row">'), len(rows))
+
     def test_pages_have_no_unresolved_template_tokens(self):
         for lang, page in PAGES.items():
             with self.subTest(lang=lang):

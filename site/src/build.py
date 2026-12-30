@@ -8,7 +8,7 @@ Sayfadaki her sayı ölçülmüş bir değerdir:
   - MCP aracı           adapters/mcp/server.py içindeki @mcp.tool() sayısı
   - CLI komutu          adapters/cli/computer_use_linux_cli.py içindeki sub.add_parser( sayısı
   - giriş komutu        install.sh'ın ~/bin'e yazdığı sarmalayıcı sayısı
-  - yüzey               README.md "What it can do" tablosunun satırları
+  - yüzey               README.md "Platform support" tablosunun satırları
   - platform            aynı tablonun başlık sütunları (Linux, Windows, macOS);
                         platform matrisindeki kanallar da bu tablodan okunur
   - harness             docs/HARNESSES.md ilk tablosunun satırları
@@ -63,10 +63,8 @@ def size(name: str) -> str:
     return f"{n / 1024:.0f} KB" if n < 1024 * 1024 else f"{n / 1048576:.1f} MB"
 
 
-def md_table_rows(text: str, after: str | None = None) -> list[list[str]]:
+def md_table_rows(text: str) -> list[list[str]]:
     """İlk markdown tablosunun gövde satırları (başlık ve ayraç hariç)."""
-    if after:
-        text = text[text.index(after):]
     rows, started = [], False
     for line in text.splitlines():
         if line.startswith("|"):
@@ -81,52 +79,41 @@ def md_table_rows(text: str, after: str | None = None) -> list[list[str]]:
 # Windows katmanının Wine 10 içindeki son uçtan uca sonucu (bkz. modül notu)
 WINE_RESULT = "47/47"
 
-# README "What it can do" tablosu: satır sırası ve platform başlıkları beklenen gibi
-# olmalı; değişirse derleme durur (sayfa README'den sessizce ayrışmasın).
+# README platform tablosu iki dilde ayrı dosyada durur; hücreler oradan okunur.
+README_TABLE = {"en": ("README.md", "## Platform support"),
+                "tr": ("README.tr.md", "## Platform desteği")}
+# Satır sırası ve platform başlıkları beklenen gibi olmalı; değişirse derleme
+# durur (sayfadaki pm_rows etiketleri README'den sessizce ayrışmasın).
 README_ROWS = [
-    "Every window on screen",
-    "Real mouse",
-    "Real keyboard",
-    "Press a button by name",
-    "Launch Electron/Chromium with accessibility on",
+    "Windows",
+    "Mouse",
+    "Keyboard",
+    "UI tree",
+    "Electron / Chromium accessibility",
     "Open terminals",
-    "Its own terminal",
+    "Scratch terminal",
     "Visible agent cursor",
     "Screenshots",
-    "Parallel agents",
 ]
 README_PLATFORMS = ["Linux", "Windows", "macOS"]
-# README hücrelerindeki İngilizce ifadelerin Türkçesi (ürün adları olduğu gibi kalır)
-CELL_TR = [
-    ("PipeWire stream", "PipeWire yayını"),
-    ("virtual pen", "sanal kalem"),
-    ("GNOME ext", "GNOME eklentisi"),
-    ("one per monitor", "her monitör ayrı"),
-    ("Material Bibata cursors", "Material Bibata imleçleri"),
-    ("own daemon", "ayrı daemon"),
-    ("console buffer", "konsol tamponu"),
-    ("RemoteDesktop portal", "RemoteDesktop portalı"),
-    ("clipboard", "pano"),
-    ("flag + environment", "bayrak + ortam"),
-    ("flag", "bayrak"),
-    ("layered window", "katmanlı pencere"),
-    ("system arrow", "sistem oku"),
-    ("your cursor theme", "imleç teman"),
-    ("window", "pencere"),
-]
 
 
-def readme_matrix() -> tuple[list[str], list[tuple[str, list[str]]]]:
-    """README "What it can do" tablosu: (platformlar, [(satır adı, [hücreler])])."""
-    text = read("README.md")
-    text = text[text.index("## What it can do"):]
+def readme_matrix(lang: str = "en") -> tuple[list[str], list[tuple[str, list[str]]]]:
+    """README platform tablosu: (platformlar, [(satır adı, [hücreler])])."""
+    name, heading = README_TABLE[lang]
+    text = read(name)
+    if heading not in text:
+        raise SystemExit(f"{name}: '{heading}' başlığı yok; README_TABLE'ı güncelleyin")
     lines = []
-    for ln in text.splitlines():
+    for ln in text[text.index(heading):].splitlines():
         if ln.startswith("|"):
             lines.append(ln)
         elif lines:
             break
-    cells = lambda ln: [c.strip() for c in ln.strip().strip("|").split("|")]
+    if len(lines) < 3:
+        raise SystemExit(f"{name}: '{heading}' altında tablo yok")
+    # sayfa hücreleri düz metindir; markdown kod işaretleri atılır
+    cells = lambda ln: [c.strip().replace("`", "") for c in ln.strip().strip("|").split("|")]
     head = cells(lines[0])[1:]
     rows = []
     for ln in lines[2:]:
@@ -134,21 +121,19 @@ def readme_matrix() -> tuple[list[str], list[tuple[str, list[str]]]]:
         m = re.match(r"\*\*(.+?)\*\*", c[0])
         rows.append((m.group(1) if m else c[0], c[1:]))
     if head != README_PLATFORMS:
-        raise SystemExit(f"README platform başlıkları değişti: {head}")
-    if [r[0] for r in rows] != README_ROWS:
-        raise SystemExit(f"README 'What it can do' satırları değişti: {[r[0] for r in rows]}")
+        raise SystemExit(f"{name} platform başlıkları değişti: {head}")
+    if lang == "en" and [r[0] for r in rows] != README_ROWS:
+        raise SystemExit(f"{name} platform tablosu satırları değişti: {[r[0] for r in rows]}")
+    if len(rows) != len(README_ROWS):
+        raise SystemExit(f"{name}: {len(rows)} satır, beklenen {len(README_ROWS)}")
     if any(len(r[1]) != len(head) for r in rows):
-        raise SystemExit("README 'What it can do' tablosunda eksik hücre var")
+        raise SystemExit(f"{name} platform tablosunda eksik hücre var")
     return head, rows
 
 
 def cell_text(cell: str, lang: str) -> str:
-    if lang == "en":
-        if re.search(r"[ıİşŞğĞüÜöÖçÇ]", cell):
-            raise SystemExit(f"README hücresinde Türkçe karakter kaldı: {cell}")
-        return cell
-    for a, b in CELL_TR:
-        cell = cell.replace(a, b)
+    if lang == "en" and re.search(r"[ıİşŞğĞüÜöÖçÇ]", cell):
+        raise SystemExit(f"README hücresinde Türkçe karakter kaldı: {cell}")
     return cell
 
 
@@ -170,7 +155,7 @@ def stats() -> dict[str, int]:
         "mcp_tools": len(re.findall(r"^@mcp\.tool\(", read("adapters/mcp/server.py"), re.M)),
         "cli_cmds": len(re.findall(r"\bsub\.add_parser\(", read("adapters/cli/computer_use_linux_cli.py"))),
         "entry_cmds": len(re.findall(r'^cat > "\$BIN/', read("install.sh"), re.M)),
-        "surfaces": len(md_table_rows(read("README.md"), after="## What it can do")),
+        "surfaces": len(readme_matrix()[1]),
         "platforms": len(readme_matrix()[0]),
         "harnesses": len(harness_names()),
         "suites": len(re.findall(r'^run "', run_all, re.M)),
@@ -327,7 +312,7 @@ S = {
         "tb_legend": "Solid: a real desktop. Outline: a real display server, run headless or under Wine. Amber: logic checked against fakes. Dashed: not tested.",
         "pm_caption": "The channel each capability uses on Linux, Windows and macOS",
         "pm_cap": "Capability",
-        "pm_rows": "Every window on screen|Real mouse|Real keyboard|Press a button by name|Electron and Chromium with their tree on|Open terminals|Its own terminal|Visible agent cursor|Screenshots|Parallel agents",
+        "pm_rows": "Every window on screen|Real mouse|Real keyboard|Press a button by name|Electron and Chromium with their tree on|Open terminals|Its own terminal|Visible agent cursor|Screenshots",
         "pm_note_gnome": "GNOME: AT-SPI only",
         "pm_note_wine": "not exercised under Wine",
         "pm_dim": "{{surfaces}} surfaces × {{platforms}} platforms",
@@ -619,7 +604,7 @@ S = {
         "tb_legend": "Dolu: gerçek masaüstü. Çerçeve: ekransız ya da Wine altında çalışan gerçek bir görüntü sunucusu. Amber: mantık sahtelerle sınandı. Kesikli: test edilmedi.",
         "pm_caption": "Her yeteneğin Linux, Windows ve macOS'ta kullandığı kanal",
         "pm_cap": "Yetenek",
-        "pm_rows": "Ekrandaki her pencere|Gerçek fare|Gerçek klavye|Butona adıyla basma|Ağacı açık Electron ve Chromium|Açık terminaller|Kendi terminali|Görünür ajan imleci|Ekran görüntüsü|Paralel ajanlar",
+        "pm_rows": "Ekrandaki her pencere|Gerçek fare|Gerçek klavye|Butona adıyla basma|Ağacı açık Electron ve Chromium|Açık terminaller|Kendi terminali|Görünür ajan imleci|Ekran görüntüsü",
         "pm_note_gnome": "GNOME'da yalnızca AT-SPI",
         "pm_note_wine": "Wine'da sınanamadı",
         "pm_dim": "{{surfaces}} yüzey × {{platforms}} platform",
@@ -842,7 +827,7 @@ def marquee_html(lang: str) -> str:
 def plat_matrix(lang: str, t: dict) -> str:
     """Platform x yetenek tablosu. Kanallar README tablosundan okunur; masaüstünde
     tablo, dar ekranda her satır bir kart olur (CSS, data-os etiketleriyle)."""
-    head, rows = readme_matrix()
+    head, rows = readme_matrix(lang)
     labels = t["pm_rows"].split("|")
     if len(labels) != len(rows):
         raise SystemExit(f"[{lang}] pm_rows {len(labels)} satır, README {len(rows)}")
@@ -1031,7 +1016,7 @@ def render(lang: str, st: dict[str, int]) -> str:
             "author": {"@id": person_id},
         },
     ]
-    ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\/")
+    ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
     vals["jsonld"] = f'<script type="application/ld+json">{ld_json}</script>'
     # Önbellek kırıcı: varlığın içeriği değişince adres değişir, tarayıcı eskiyi tutmaz.
     for key, name in (("css_hash", "site.css"), ("js_hash", "site.js")):
@@ -1065,7 +1050,7 @@ def render(lang: str, st: dict[str, int]) -> str:
                                      "pm_note_gnome", "pm_note_wine"}
     if unused:
         print(f"[{lang}] kullanılmayan anahtarlar: {sorted(unused)}", file=sys.stderr)
-    # Yüzey kartları README tablosuyla aynı sayıda olmalı (sayfadaki sayı kartlarla tutarlı kalsın)
+    # Yüzey kartları (Paralel ajanlar kartı yüzey değildir) README tablosuyla aynı sayıda olmalı (sayfadaki sayı kartlarla tutarlı kalsın)
     cards = len(re.findall(r"\bdata-surface\b", tpl))
     if cards != st["surfaces"]:
         raise SystemExit(f"yüzey kartı {cards}, README tablosu {st['surfaces']} satır: eşitleyin")
