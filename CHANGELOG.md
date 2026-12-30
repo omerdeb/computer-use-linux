@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `workflow_run` fallback to `star-check.yml` and made starring optional (non-blocking) for external PRs.
 
 ### Fixed
+- `computer-use-linux-http --host ::1` (and other IPv6 addresses) now starts; the server opened IPv4 sockets only.
 - `run` on Windows now honours `timeout`: the whole process tree is killed, instead of only `cmd.exe` while the command kept running and blocked the caller.
 - Mocked `gi` / `gi.repository` (`Gst.FlowReturn`, `Gst.MessageType`) in `tests/test_frame.py` so headless CI passes on Python 3.11–3.13 without PyGObject.
 

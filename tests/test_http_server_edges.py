@@ -1,4 +1,8 @@
+import http.client
+import json
+import socket
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -203,6 +207,38 @@ class TestHttpServerEdges(unittest.TestCase):
         sent = {}
         handler.do_GET()
         self.assertEqual(sent["code"], 401)
+
+    def test_netloc_puts_ipv6_in_brackets(self):
+        self.assertEqual(server._netloc("::1", 8788), "[::1]:8788")
+        self.assertEqual(server._netloc("127.0.0.1", 8788), "127.0.0.1:8788")
+        self.assertEqual(server._netloc("localhost", 8788), "localhost:8788")
+
+    def test_server_listens_on_ipv4_and_ipv6_loopback(self):
+        for host in ("127.0.0.1", "::1"):
+            with self.subTest(host=host):
+                if host == "::1":
+                    try:
+                        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+                            probe.bind((host, 0))
+                    except OSError:
+                        self.skipTest("no IPv6 loopback on this machine")
+                srv = server._make_server(host, 0)
+                thread = threading.Thread(target=srv.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    conn = http.client.HTTPConnection(host, srv.server_address[1], timeout=10)
+                    # /caps also runs the Host check (DNS rebinding guard)
+                    with mock.patch.object(server, "TOKEN", None), \
+                            mock.patch.object(server, "dispatch", return_value={"platform": "x"}):
+                        conn.request("GET", "/caps")
+                        res = conn.getresponse()
+                        body = json.loads(res.read())
+                    conn.close()
+                    self.assertEqual((res.status, body), (200, {"platform": "x"}))
+                finally:
+                    srv.shutdown()
+                    srv.server_close()
+                    thread.join(5)
 
 
 if __name__ == "__main__":
