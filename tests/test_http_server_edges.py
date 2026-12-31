@@ -204,6 +204,38 @@ class TestHttpServerEdges(unittest.TestCase):
         handler.do_GET()
         self.assertEqual(sent["code"], 401)
 
+    def test_run_launch_wait_reject_non_positive_bool_and_non_finite_timeouts(self):
+        fake_nr = mock.Mock()
+        fake_nr.run.return_value = mock.Mock(to_dict=lambda: {"ok": True})
+        fake_nr.launch.return_value = {"pid": 123}
+        fake_nr.wait_for.return_value = {"found": True}
+
+        def post(path, body):
+            handler = object.__new__(server.Handler)
+            handler.path = path
+            handler._browser_blocked = lambda: False
+            handler._authed = lambda: True
+            handler._body = lambda: body
+            sent = {}
+            handler._send = lambda code, obj: sent.update(code=code, obj=obj)
+            handler.do_POST()
+            return sent
+
+        bad_values = (0, 0.0, -1, -0.5, True, False, float("nan"), float("inf"), float("-inf"))
+        with mock.patch.object(server, "get_nr", return_value=fake_nr):
+            for bad in bad_values:
+                self.assertEqual(post("/run", {"command": "echo hi", "timeout": bad})["code"], 400)
+                self.assertEqual(post("/launch", {"argv": ["true"], "wait": bad})["code"], 400)
+                self.assertEqual(post("/wait", {"element": "OK", "timeout": bad})["code"], 400)
+
+            fake_nr.run.assert_not_called()
+            fake_nr.launch.assert_not_called()
+            fake_nr.wait_for.assert_not_called()
+
+            self.assertEqual(post("/run", {"command": "echo hi", "timeout": 2.5})["code"], 200)
+            self.assertEqual(post("/launch", {"argv": ["true"], "wait": 0.5})["code"], 200)
+            self.assertEqual(post("/wait", {"element": "OK", "timeout": 1})["code"], 200)
+
 
 if __name__ == "__main__":
     unittest.main()
