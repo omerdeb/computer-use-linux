@@ -595,6 +595,41 @@ class TestMcpServer(unittest.TestCase):
         self.assertEqual(out["gui"], {"available": True})
         self.assertEqual(out["tui"], {"available": False})
 
+    def test_cul_click_at_scroll_drag_validate_button_steps_and_coords(self):
+        fake_nr = mock.Mock()
+        with mock.patch.object(mcp_server, "_get_desktop", return_value=fake_nr):
+            for bad_btn in ("primary", "side", "", 123, None):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_click_at(10, 20, button=bad_btn)
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_drag(1, 2, 3, 4, button=bad_btn)
+
+            for bad_steps in (0, -1, True, False, 1.5, "3"):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_drag(1, 2, 3, 4, steps=bad_steps)
+
+            with self.assertRaises(mcp_server.ToolError):
+                mcp_server.cul_scroll(0)
+            for bad_scroll_steps in (True, False, 1.5, "2"):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_scroll(bad_scroll_steps)
+
+            for bad_coord in (True, False, float("nan"), float("inf"), float("-inf")):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_click_at(bad_coord, 10)
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_click_at(10, bad_coord)
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_scroll(1, x=bad_coord, y=10)
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_drag(bad_coord, 0, 10, 10)
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_drag(0, 0, 10, bad_coord)
+
+            fake_nr.click_at.assert_not_called()
+            fake_nr.scroll.assert_not_called()
+            fake_nr.drag.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@ Transport: stdio (JSON-RPC on stdin/stdout, logs on stderr).
 """
 from __future__ import annotations
 
+import math
 import sys
 import threading
 from pathlib import Path
@@ -353,6 +354,29 @@ def _display_coord(val: float) -> int | float:
     return int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 2)
 
 
+_VALID_BUTTONS = ("left", "right", "middle")
+
+
+def _valid_button(button: Any) -> str:
+    if not isinstance(button, str) or button not in _VALID_BUTTONS:
+        raise ValueError(f"invalid button {button!r}; expected one of 'left', 'right', 'middle'")
+    return button
+
+
+def _finite_coord(val: Any, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+        raise ValueError(f"{name} must be a finite number")
+    return float(val)
+
+
+def _require_int(val: Any, name: str, *, min_value: int | None = None) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"{name} must be an integer")
+    if min_value is not None and val < min_value:
+        raise ValueError(f"{name} must be >= {min_value}")
+    return val
+
+
 @mcp.tool(structured_output=False, annotations=_MUTATING)
 @_tool_errors
 def cul_click_at(x: float, y: float, button: str = "left", double: bool = False,
@@ -368,6 +392,9 @@ def cul_click_at(x: float, y: float, button: str = "left", double: bool = False,
     the user's pointer stays put. force=True bypasses dead-zone rejection (never
     stale/out-of-shot). capture_after=True attaches post-action diff + fresh shot.
     """
+    button = _valid_button(button)
+    _finite_coord(x, "x")
+    _finite_coord(y, "y")
     nr = _get_desktop()
     use_from_shot = True if shot_id else from_screenshot
     before_windows = None
@@ -490,6 +517,14 @@ def cul_scroll(steps: int, x: Optional[float] = None, y: Optional[float] = None,
     setups); otherwise wherever the pointer is. horizontal: + right / - left.
     delivery='background' uses virtual touch panning on KDE/GNOME Wayland.
     """
+    steps = _require_int(steps, "steps")
+    horizontal = _require_int(horizontal, "horizontal")
+    if steps == 0 and horizontal == 0:
+        raise ValueError("steps and horizontal cannot both be 0")
+    if x is not None:
+        _finite_coord(x, "x")
+    if y is not None:
+        _finite_coord(y, "y")
     nr = _get_desktop()
     use_from_shot = True if shot_id else from_screenshot
     sc_kwargs: dict[str, Any] = {}
@@ -518,6 +553,12 @@ def cul_drag(x1: float, y1: float, x2: float, y2: float,
              delivery: str = "focus", shot_id: str = "",
              force: bool = False) -> bool:
     """Press at (x1, y1), move to (x2, y2), release — drag and drop, sliders, selections."""
+    button = _valid_button(button)
+    steps = _require_int(steps, "steps", min_value=1)
+    _finite_coord(x1, "x1")
+    _finite_coord(y1, "y1")
+    _finite_coord(x2, "x2")
+    _finite_coord(y2, "y2")
     nr = _get_desktop()
     use_from_shot = True if shot_id else from_screenshot
     dr_kwargs: dict[str, Any] = {"button": button, "steps": steps}
