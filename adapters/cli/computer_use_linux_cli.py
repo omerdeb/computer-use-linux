@@ -202,6 +202,10 @@ def cmd_window(nr, a) -> None:
 
 def cmd_tree(nr, a) -> None:
     ref = a.window
+    if a.max_bytes is not None and (
+        isinstance(a.max_bytes, bool) or not isinstance(a.max_bytes, int) or a.max_bytes <= 0
+    ):
+        raise ValueError("--max-bytes must be a positive integer (> 0)")
     try:
         kwargs = {"interactive": a.interactive, "root": a.root}
         if a.max_bytes is not None:
@@ -552,6 +556,16 @@ def _max_width_int(raw: str) -> int:
     return val
 
 
+def _positive_int(raw: str) -> int:
+    try:
+        val = int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid integer value: {raw!r}") from exc
+    if val <= 0:
+        raise argparse.ArgumentTypeError("must be > 0")
+    return val
+
+
 def cmd_screenshot(nr, a) -> None:
     quality = getattr(a, "quality", 85)
     if isinstance(quality, bool) or not isinstance(quality, int) or not (1 <= quality <= 100):
@@ -573,8 +587,11 @@ def cmd_screenshot(nr, a) -> None:
         kw["fmt"] = a.format
     if getattr(a, "quality", 85) != 85:
         kw["quality"] = a.quality
-    if getattr(a, "max_bytes", 0):
-        kw["max_bytes"] = a.max_bytes
+    mb = getattr(a, "max_bytes", None)
+    if mb is not None:
+        if isinstance(mb, bool) or not isinstance(mb, int) or mb <= 0:
+            raise ValueError("--max-bytes must be a positive integer (> 0)")
+        kw["max_bytes"] = mb
     if getattr(a, "save", None):
         kw["save_path"] = a.save
     overlay = getattr(a, "overlay", "none")
@@ -858,7 +875,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="only interactive elements and their ancestors")
     t.add_argument("--root", default=None,
                    help="only the subtree under this ref (@s…:eN; scope down in dense apps)")
-    t.add_argument("--max-bytes", type=int, default=None, help="inline byte limit (full output written to file)")
+    t.add_argument("--max-bytes", type=_positive_int, default=None, help="inline byte limit (full output written to file)")
     t.add_argument("--detail", choices=["minimal", "compact", "full"], default="compact")
     t.set_defaults(fn=cmd_tree)
     tp = sub.add_parser("tree-page", help="search/paginate cached snapshot")
@@ -963,7 +980,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--format", choices=["png", "jpeg", "jpg"], default="png")
     sc.add_argument("--quality", type=_quality_int, default=85,
                     help="JPEG quality between 1 and 100 (default 85)")
-    sc.add_argument("--max-bytes", type=int, default=0)
+    sc.add_argument("--max-bytes", type=_positive_int, default=None)
     sc.add_argument("--save", default=None, help="atomically save to a new file")
     sc.add_argument("--overlay", choices=["none", "som", "grid"], default="none",
                     help="draw overlay on screenshot: som (numbered elements) | grid (pixel grid)")
