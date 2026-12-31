@@ -595,6 +595,93 @@ class TestMcpServer(unittest.TestCase):
         self.assertEqual(out["gui"], {"available": True})
         self.assertEqual(out["tui"], {"available": False})
 
+    def test_cul_click_text_fill_wait_and_after(self):
+        fake_nr = mock.Mock()
+        fake_nr.click_text.return_value = {"ok": True, "ref": "@s1:e3"}
+        fake_nr.fill.return_value = True
+        fake_nr.wait_for.return_value = {"found": True, "ref": "@s1:e9"}
+        fake_nr.after.return_value = "+ [button] Done"
+
+        with mock.patch.object(mcp_server, "_get_desktop", return_value=fake_nr):
+            res_ct = json.loads(mcp_server.cul_click_text("Save"))
+            self.assertEqual(res_ct, {"ok": True, "ref": "@s1:e3"})
+            fake_nr.click_text.assert_called_with("Save", window_ref=None, role=None, exact=False)
+
+            mcp_server.cul_click_text("OK", window_ref="win:1", role="button", exact=True)
+            fake_nr.click_text.assert_called_with("OK", window_ref="win:1", role="button", exact=True)
+
+            self.assertEqual(json.loads(mcp_server.cul_fill("@s1:e4", "hello")), True)
+            fake_nr.fill.assert_called_with("@s1:e4", "hello", enter=False)
+
+            self.assertEqual(json.loads(mcp_server.cul_fill("@s1:e4", "world", enter=True)), True)
+            fake_nr.fill.assert_called_with("@s1:e4", "world", enter=True)
+
+            res_wait = json.loads(mcp_server.cul_wait(element="Submit", window_ref="win:1", timeout=2.5))
+            self.assertEqual(res_wait, {"found": True, "ref": "@s1:e9"})
+            fake_nr.wait_for.assert_called_with(
+                element="Submit", window_title=None, gone=None, window_ref="win:1", timeout=2.5
+            )
+
+            self.assertEqual(mcp_server.cul_after(), "+ [button] Done")
+            fake_nr.after.assert_called_with(window_ref=None)
+            mcp_server.cul_after(window_ref="win:2")
+            fake_nr.after.assert_called_with(window_ref="win:2")
+
+    def test_cul_batch_target_window_focus_drift_and_step_summaries(self):
+        fake_nr = mock.Mock()
+        fake_nr.windows.return_value = [_FakeWindow("win:1", focused=True)]
+        fake_nr.click.return_value = True
+        fake_nr.type_text.return_value = True
+        fake_nr.after.return_value = "~ [entry] Search"
+
+        with mock.patch.object(mcp_server, "_get_desktop", return_value=fake_nr):
+            ok_res = json.loads(
+                mcp_server.cul_batch(
+                    steps=[
+                        {"tool": "click", "args": {"ref": "@s1:e1"}},
+                        {"tool": "type", "args": {"text": "abc"}},
+                    ],
+                    target_window="win:1",
+                    after=True,
+                )
+            )
+            self.assertTrue(ok_res["ok"])
+            self.assertEqual(ok_res["skipped"], 0)
+            self.assertEqual(
+                ok_res["steps"],
+                [
+                    {"tool": "click", "ok": True, "result": True},
+                    {"tool": "type", "ok": True, "result": True},
+                ],
+            )
+            self.assertEqual(ok_res["after"], "~ [entry] Search")
+
+            # Simulate focus drift before the second mutating step
+            fake_nr.windows.side_effect = [
+                [_FakeWindow("win:1", focused=True)],
+                [_FakeWindow("win:2", focused=True)],
+            ]
+            fake_nr.key.reset_mock()
+            drift_res = json.loads(
+                mcp_server.cul_batch(
+                    steps=[
+                        {"tool": "click", "args": {"ref": "@s1:e1"}},
+                        {"tool": "key", "args": {"combo": "Return"}},
+                        {"tool": "type", "args": {"text": "never"}},
+                    ],
+                    target_window="win:1",
+                    after=False,
+                )
+            )
+            self.assertFalse(drift_res["ok"])
+            self.assertEqual(drift_res["skipped"], 1)
+            self.assertEqual(len(drift_res["steps"]), 2)
+            self.assertEqual(drift_res["steps"][0], {"tool": "click", "ok": True, "result": True})
+            self.assertEqual(drift_res["steps"][1]["code"], "FOCUS_DRIFT")
+            self.assertFalse(drift_res["steps"][1]["ok"])
+            self.assertNotIn("after", drift_res)
+            fake_nr.key.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
