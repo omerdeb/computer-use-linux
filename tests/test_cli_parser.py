@@ -366,6 +366,48 @@ class TestCliParser(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertEqual(json.loads(jbuf.getvalue()), {"version": __version__})
 
+    def test_tree_and_screenshot_reject_non_positive_max_bytes(self):
+        p = cli.build_parser()
+        for cmd in ("tree", "screenshot"):
+            for bad_mb in ("0", "-1", "-50", "abc"):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    with self.assertRaises(SystemExit) as cm:
+                        p.parse_args([cmd, "--max-bytes", bad_mb])
+                self.assertNotEqual(cm.exception.code, 0)
+                msg = err.getvalue()
+                self.assertIn("--max-bytes", msg)
+                if bad_mb.lstrip("-").isdigit():
+                    self.assertIn("> 0", msg)
+
+        self.assertEqual(p.parse_args(["tree", "--max-bytes", "1024"]).max_bytes, 1024)
+        self.assertEqual(p.parse_args(["screenshot", "--max-bytes", "4096"]).max_bytes, 4096)
+
+        class _NeverBackendNr:
+            called = False
+
+            def tree(self, *_a, **_kw):
+                self.called = True
+                raise AssertionError("backend should not be called on invalid args")
+
+            def screenshot(self, *_a, **_kw):
+                self.called = True
+                raise AssertionError("backend should not be called on invalid args")
+
+        nr = _NeverBackendNr()
+        for bad_val in (0, -5, True):
+            t_args = p.parse_args(["tree"])
+            t_args.max_bytes = bad_val
+            with self.assertRaises(ValueError):
+                cli.cmd_tree(nr, t_args)
+
+            s_args = p.parse_args(["screenshot"])
+            s_args.max_bytes = bad_val
+            with self.assertRaises(ValueError):
+                cli.cmd_screenshot(nr, s_args)
+
+        self.assertFalse(nr.called)
+
 
 if __name__ == "__main__":
     unittest.main()
