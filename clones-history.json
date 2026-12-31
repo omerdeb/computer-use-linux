@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T10:52:25Z",
+  "updated_at": "2026-12-31T11:09:27Z",
   "totals": {
-    "uniques": 718,
-    "count": 2057
+    "uniques": 755,
+    "count": 2134
   },
   "days": {
     "2026-12-11": {
@@ -81,6 +81,10 @@
     "2026-12-29": {
       "count": 149,
       "uniques": 49
+    },
+    "2026-12-30": {
+      "count": 77,
+      "uniques": 37
     }
   }
 }
