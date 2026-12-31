@@ -595,6 +595,33 @@ class TestMcpServer(unittest.TestCase):
         self.assertEqual(out["gui"], {"available": True})
         self.assertEqual(out["tui"], {"available": False})
 
+    def test_all_cul_tools_have_english_docstrings_and_schemas(self):
+        turkish_chars = set("ğĞşŞıİçÇöÖüÜ")
+        cul_funcs = [
+            (name, obj)
+            for name, obj in vars(mcp_server).items()
+            if name.startswith("cul_") and callable(obj)
+        ]
+        self.assertGreater(len(cul_funcs), 0)
+        for name, fn in cul_funcs:
+            doc = (fn.__doc__ or "").strip()
+            self.assertTrue(doc, f"{name} has an empty docstring")
+            self.assertFalse(
+                turkish_chars & set(doc),
+                f"{name} docstring contains Turkish characters: {sorted(turkish_chars & set(doc))}",
+            )
+
+        tools = mcp_server.mcp._tool_manager._tools
+        for name, tool in tools.items():
+            desc = (tool.description or "").strip()
+            self.assertTrue(desc, f"registered tool {name} has an empty description")
+            self.assertFalse(
+                turkish_chars & set(desc),
+                f"registered tool {name} description contains Turkish characters",
+            )
+            self.assertIsInstance(tool.parameters, dict, f"{name} schema is not a dict")
+            self.assertEqual(tool.parameters.get("type"), "object", f"{name} schema type must be object")
+
 
 if __name__ == "__main__":
     unittest.main()
