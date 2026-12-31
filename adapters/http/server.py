@@ -110,6 +110,14 @@ def _finite_float(val, name: str) -> float:
     return out
 
 
+def _positive_float(val, name: str) -> float:
+    """Reject bool, non-finite, and non-positive (<= 0) floats with HTTP 400."""
+    out = _finite_float(val, name)
+    if out <= 0:
+        raise BadRequest(f"{name} must be > 0")
+    return out
+
+
 def _strict_int(val, name: str) -> int:
     """Reject bool and non-integer/non-finite inputs with HTTP 400."""
     if isinstance(val, bool):
@@ -200,7 +208,7 @@ def _dispatch(method: str, body: dict):
     if method == "wait":
         return nr.wait_for(element=body.get("element"), window_title=body.get("window_title"),
                            gone=body.get("gone"), window_ref=body.get("window_ref"),
-                           timeout=_finite_float(body.get("timeout", 10.0), "timeout"))
+                           timeout=_positive_float(body.get("timeout", 10.0), "timeout"))
     if method == "caps":
         return nr.capabilities()
     if method == "observe":
@@ -222,7 +230,7 @@ def _dispatch(method: str, body: dict):
         argv = body.get("argv")
         if not isinstance(argv, list) or not argv or not all(isinstance(x, str) for x in argv):
             raise ValueError("launch: 'argv' boş olmayan metin listesi olmalı")
-        return nr.launch(argv, _finite_float(body.get("wait", 15.0), "wait"))
+        return nr.launch(argv, _positive_float(body.get("wait", 15.0), "wait"))
     if method == "tree":
         return {"tree": nr.tree(body.get("window_ref") or "",
                                 interactive=bool(body.get("interactive")),
@@ -294,7 +302,7 @@ def _dispatch(method: str, body: dict):
                                        enter=bool(body.get("enter")), keys=body.get("keys"))}
     if method == "run":
         return nr.run(body.get("command", ""), body.get("session", "default"),
-                      _finite_float(body.get("timeout", 30.0), "timeout")).to_dict()
+                      _positive_float(body.get("timeout", 30.0), "timeout")).to_dict()
     if method == "screen":
         return {"screen": nr.read_screen(body.get("session", "default"))}
     if method == "send_keys":
