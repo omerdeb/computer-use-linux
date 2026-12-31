@@ -605,6 +605,13 @@ def cul_screenshot(window_ref: str = "", max_width: int = 1568, screen: str = "a
     import os
     if overlay not in ("none", "som", "grid"):
         raise ValueError(f"overlay must be 'none', 'som', or 'grid', got {overlay!r}")
+    if isinstance(max_width, bool) or not isinstance(max_width, int) or max_width < 0:
+        raise ValueError(f"max_width must be a non-negative integer (>= 0), got {max_width!r}")
+    if isinstance(quality, bool) or not isinstance(quality, int) or not (1 <= quality <= 100):
+        raise ValueError(f"quality must be an integer between 1 and 100, got {quality!r}")
+    if max_bytes is not None:
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+            raise ValueError(f"max_bytes must be a positive integer (> 0), got {max_bytes!r}")
     kwargs: dict[str, Any] = {
         "window_ref": window_ref or None,
         "max_width": max_width,

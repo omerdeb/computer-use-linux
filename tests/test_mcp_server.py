@@ -595,6 +595,23 @@ class TestMcpServer(unittest.TestCase):
         self.assertEqual(out["gui"], {"available": True})
         self.assertEqual(out["tui"], {"available": False})
 
+    def test_cul_screenshot_validates_max_width_quality_and_max_bytes(self):
+        fake_nr = mock.Mock()
+        with mock.patch.object(mcp_server, "_get_desktop", return_value=fake_nr):
+            for bad_mw in (-1, -100, True, False, 1.5, "800"):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_screenshot(max_width=bad_mw)
+
+            for bad_q in (0, -5, 101, True, False, 85.5, "85"):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_screenshot(quality=bad_q)
+
+            for bad_mb in (0, -1, -1024, True, False, 1024.5, "1024"):
+                with self.assertRaises(mcp_server.ToolError):
+                    mcp_server.cul_screenshot(max_bytes=bad_mb)
+
+            fake_nr.screenshot.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
