@@ -256,7 +256,7 @@ def op_read(api, pid: int, history: int) -> dict:
 def op_send(api, pid: int, payload: str) -> dict:
     events = payload_to_key_events(payload)
     if not events:
-        raise ValueError("gönderilecek tuş yok")
+        raise ValueError("no keys to send")
     _attach(api, pid)
     h = _open(api, "CONIN$")
     try:
@@ -288,7 +288,7 @@ def op_send(api, pid: int, payload: str) -> dict:
                 if not api["WriteConsoleInputW"](h, ptr, total - off, ctypes.byref(n)):
                     raise WinErr("WriteConsoleInputW", ctypes.get_last_error())
                 if n.value == 0:
-                    raise WinErr("WriteConsoleInputW (0 kayıt yazıldı)", 0)
+                    raise WinErr("WriteConsoleInputW (0 records written)", 0)
                 off += n.value
             written += total
             pending.clear()
@@ -321,7 +321,7 @@ def main() -> int:
         elif op == "send":
             res = op_send(api, int(req["pid"]), str(req["payload"]))
         else:
-            raise ValueError(f"bilinmeyen işlem: {op!r}")
+            raise ValueError(f"unknown operation: {op!r}")
     except WinErr as e:
         res = {"ok": False, "error": str(e), "winerror": e.code}
     except (ValueError, KeyError, TypeError, OSError) as e:
