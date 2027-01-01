@@ -366,6 +366,68 @@ class TestCliParser(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertEqual(json.loads(jbuf.getvalue()), {"version": __version__})
 
+    def test_setup_json_and_plain_text_output(self):
+        import json
+        from unittest import mock
+
+        class FakeNr:
+            def __init__(self, steps):
+                self._steps = steps
+
+            def setup(self):
+                return self._steps
+
+            def capabilities(self):
+                return {
+                    "platform": "wayland-kwin",
+                    "windows": {"available": True, "detail": "kwin"},
+                    "input": {"available": True, "detail": "ydotool"},
+                }
+
+        ok_steps = [("accessibility", True, "enabled"), ("input", True, "ok")]
+        fail_steps = [("accessibility", True, "enabled"), ("input", False, "missing uinput")]
+
+        # Both `--json setup` and `setup --json` output a structured JSON object.
+        for argv in (["--json", "setup"], ["setup", "--json"]):
+            buf = io.StringIO()
+            with mock.patch.object(cli, "_get_nr", return_value=FakeNr(ok_steps)):
+                with contextlib.redirect_stdout(buf):
+                    rc = cli.main(argv)
+            self.assertEqual(rc, 0)
+            data = json.loads(buf.getvalue())
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["platform"], "wayland-kwin")
+            self.assertEqual(
+                data["steps"],
+                [
+                    {"step": "accessibility", "ok": True, "detail": "enabled"},
+                    {"step": "input", "ok": True, "detail": "ok"},
+                ],
+            )
+            self.assertEqual(data["capabilities"]["platform"], "wayland-kwin")
+            self.assertTrue(data["capabilities"]["windows"]["available"])
+
+        # Failing step still prints JSON and exits non-zero.
+        buf_fail = io.StringIO()
+        with mock.patch.object(cli, "_get_nr", return_value=FakeNr(fail_steps)):
+            with contextlib.redirect_stdout(buf_fail):
+                rc = cli.main(["setup", "--json"])
+        self.assertEqual(rc, 1)
+        data_fail = json.loads(buf_fail.getvalue())
+        self.assertFalse(data_fail["ok"])
+        self.assertEqual(data_fail["steps"][1]["detail"], "missing uinput")
+
+        # Plain-text output is preserved when --json is omitted.
+        buf_text = io.StringIO()
+        with mock.patch.object(cli, "_get_nr", return_value=FakeNr(fail_steps)):
+            with contextlib.redirect_stdout(buf_text):
+                rc = cli.main(["setup"])
+        self.assertEqual(rc, 1)
+        self.assertEqual(
+            buf_text.getvalue(),
+            "  ✓ accessibility\n  ✗ input — missing uinput\n",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

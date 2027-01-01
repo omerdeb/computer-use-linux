@@ -515,12 +515,28 @@ def cmd_term_send(nr, a) -> None:
 def cmd_setup(nr, a) -> None:
     """İlk kurulum: erişilebilirlik + giriş izinleri (platforma göre)."""
     steps = nr.setup()
+    ok = all(o for _, o, _ in steps)
     if a.json:
-        _out([{"step": s, "ok": o, "detail": d} for s, o, d in steps], True)
+        caps = None
+        if hasattr(nr, "capabilities"):
+            try:
+                caps = nr.capabilities()
+            except Exception:
+                caps = None
+        platform = caps.get("platform") if isinstance(caps, dict) else None
+        _out(
+            {
+                "ok": ok,
+                "platform": platform,
+                "steps": [{"step": s, "ok": o, "detail": d} for s, o, d in steps],
+                "capabilities": caps,
+            },
+            True,
+        )
     else:
         for s, o, d in steps:
             print(f"  {'✓' if o else '✗'} {s}" + (f" — {d}" if d and not o else ""))
-    if not all(o for _, o, _ in steps):
+    if not ok:
         raise SystemExit(1)
 
 
