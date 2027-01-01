@@ -177,7 +177,7 @@ def system_arrow():
         def bits(hbm, w, h) -> bytes:
             buf = ctypes.create_string_buffer(w * h * 4)
             if g.GetDIBits(hdc, hbm, 0, h, buf, ctypes.byref(_bmi(w, h)), DIB_RGB_COLORS) != h:
-                raise OSError("GetDIBits başarısız")
+                raise OSError("GetDIBits failed")
             return buf.raw
 
         bm = BITMAP()
@@ -212,7 +212,7 @@ class WinAgentCursor(AgentCursorBase):
 
     def __init__(self) -> None:
         if os.name != "nt":
-            raise RuntimeError("WinAgentCursor yalnızca Windows'ta çalışır")
+            raise RuntimeError("WinAgentCursor only works on Windows")
         try:
             from .platforms.windows import make_dpi_aware
             make_dpi_aware()
@@ -246,14 +246,14 @@ class WinAgentCursor(AgentCursorBase):
                                            self.x - HOT, self.y - HOT, self.box, self.box,
                                            None, None, hinst, None)
         if not self.hwnd:
-            raise OSError(f"CreateWindowExW başarısız (hata {ctypes.get_last_error()})")
+            raise OSError(f"CreateWindowExW failed (error {ctypes.get_last_error()})")
         self._screen = self.u.GetDC(None)
         self._mem = self.g.CreateCompatibleDC(self._screen)
         bitsp = ctypes.c_void_p()
         self._dib = self.g.CreateDIBSection(self._mem, ctypes.byref(_bmi(self.box, self.box)),
                                             DIB_RGB_COLORS, ctypes.byref(bitsp), None, 0)
         if not self._dib:
-            raise OSError("CreateDIBSection başarısız")
+            raise OSError("CreateDIBSection failed")
         self._bits = bitsp.value
         self._old = self.g.SelectObject(self._mem, self._dib)
         self._frame: Optional[bytes] = None

@@ -78,10 +78,10 @@ def chord_to_key_press(combo: str) -> tuple[str, str]:
             if "SHIFT" not in hmods:
                 hmods.append("SHIFT")
             return " ".join(hmods), _SHIFTED_SYM[main]
-        raise ValueError(f"Hyprland send_key_state desteklemiyor: {combo!r}")
+        raise ValueError(f"Hyprland send_key_state does not support: {combo!r}")
     key = _KEY_NAMES.get(main)
     if key is None:
-        raise ValueError(f"Hyprland send_key_state bilinmeyen tuş: {combo!r}")
+        raise ValueError(f"Hyprland send_key_state unknown key: {combo!r}")
     return " ".join(hmods), key
 
 
@@ -107,7 +107,7 @@ def send_key_state(address: str, presses: list[tuple[str, str]],
     addr = address if address.startswith("address:") else f"address:{address}"
     sock = socket_path or hypr_socket_path()
     if sender is None and not sock:
-        raise RuntimeError("Hyprland kontrol soketi (.socket.sock) bulunamadı")
+        raise RuntimeError("Hyprland control socket (.socket.sock) not found")
 
     def _raw_send(payload: str) -> str:
         if sender is not None:
@@ -142,7 +142,7 @@ def send_key_state(address: str, presses: list[tuple[str, str]],
             confirmed = sum(1 for k in range(len(chunk))
                             if 2 * k + 1 < len(parts) and parts[2 * k] == "ok" and parts[2 * k + 1] == "ok")
             raise RuntimeError(
-                f"Hyprland send_key_state kısmen başarısız (onaylanan: {sent + confirmed}/{len(presses)}): {reply!r}"
+                f"Hyprland send_key_state partially failed (confirmed: {sent + confirmed}/{len(presses)}): {reply!r}"
             )
         sent += len(chunk)
     return sent
@@ -151,13 +151,13 @@ def send_key_state(address: str, presses: list[tuple[str, str]],
 def capture_window_grim(stable_id: str, out_path: str, settle_tries: int = 8) -> str:
     """`grim -T <stable_id>` ile odaklanmamış pencereyi yakala (gizli çalışma alanı durulana dek)."""
     if not shutil.which("grim"):
-        raise RuntimeError("grim bulunamadı")
+        raise RuntimeError("grim not found")
     prev: Optional[bytes] = None
     for idx in range(max(1, settle_tries)):
         r = subprocess.run(["grim", "-T", str(stable_id), out_path],
                            capture_output=True, text=True, timeout=5)
         if r.returncode != 0:
-            raise RuntimeError(f"grim -T başarısız: {r.stderr.strip()}")
+            raise RuntimeError(f"grim -T failed: {r.stderr.strip()}")
         with open(out_path, "rb") as f:
             cur = f.read()
         if prev is not None and cur == prev:
