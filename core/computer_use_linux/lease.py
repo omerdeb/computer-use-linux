@@ -117,8 +117,8 @@ def input_lease(timeout: float | None = None) -> Iterator[None]:
         deadline = time.monotonic() + timeout
         while not _try_lock(fd):
             if time.monotonic() >= deadline:
-                raise LeaseTimeout(f"başka bir ajan {timeout:g} sn'dir fare/klavyeyi "
-                                   "kullanıyor — sonra yeniden deneyin")
+                raise LeaseTimeout(f"another agent has been using the mouse/keyboard for {timeout:g}s "
+                                   "— try again later")
             time.sleep(0.05)
         _local.depth = 1
         try:

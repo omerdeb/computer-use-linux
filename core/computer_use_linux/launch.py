@@ -65,10 +65,10 @@ def pid_exe(pid: Optional[int]) -> Optional[str]:
 def build_argv(argv: list[str]) -> tuple[list[str], bool]:
     """Bayrak eklenmiş argv ve Chromium ailesi olup olmadığı."""
     if not argv:
-        raise ValueError("başlatılacak program verilmedi")
+        raise ValueError("no program specified to launch")
     exe = resolve(argv[0])
     if exe is None:
-        raise FileNotFoundError(f"program bulunamadı: {argv[0]}")
+        raise FileNotFoundError(f"program not found: {argv[0]}")
     chromium = is_chromium(exe) or os.path.basename(argv[0]).lower() in _CHROMIUM_NAMES
     if chromium and ELECTRON_FLAG not in argv:
         argv = [argv[0], ELECTRON_FLAG, *argv[1:]]

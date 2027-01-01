@@ -13,10 +13,10 @@ def _chunk(tag: bytes, data: bytes) -> bytes:
 def write_png(path: str, width: int, height: int, rgb: bytes) -> None:
     """8 bit RGB (satır satır, dolgu yok) baytlarını PNG olarak yaz."""
     if width <= 0 or height <= 0:
-        raise ValueError(f"geçersiz görüntü boyutu: {width}x{height}")
+        raise ValueError(f"invalid image dimensions: {width}x{height}")
     stride = width * 3
     if len(rgb) != stride * height:
-        raise ValueError(f"piksel verisi {len(rgb)} bayt, beklenen {stride * height}")
+        raise ValueError(f"pixel data is {len(rgb)} bytes, expected {stride * height}")
     raw = b"".join(b"\x00" + rgb[y * stride:(y + 1) * stride] for y in range(height))
     with open(path, "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n")
