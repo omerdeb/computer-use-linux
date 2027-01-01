@@ -366,6 +366,110 @@ class TestCliParser(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertEqual(json.loads(jbuf.getvalue()), {"version": __version__})
 
+    def test_json_output_consistency_for_subcommands(self):
+        import json
+        from types import SimpleNamespace
+
+        p = cli.build_parser()
+
+        class FakeWindow:
+            def __init__(self, ref, title, app="foot", focused=True):
+                self._d = {
+                    "ref": ref,
+                    "title": title,
+                    "app": app,
+                    "focused": focused,
+                    "bounds": [0, 0, 800, 600],
+                }
+
+            def to_dict(self):
+                return dict(self._d)
+
+        class FakeElement:
+            def __init__(self, ref, role, name, value="", actions=None):
+                self.ref = ref
+                self.role = SimpleNamespace(value=role)
+                self.name = name
+                self.value = value
+                self.actions = actions or []
+
+        class FakeNr:
+            def capabilities(self):
+                return {
+                    "platform": "wayland-kwin",
+                    "windows": {"available": True, "detail": "kwin"},
+                    "input": {"available": True, "detail": "ydotool"},
+                    "screenshot": {"available": True, "detail": "spectacle"},
+                    "terminals": {"available": True, "detail": "tmux"},
+                    "backends": {"gui": {"available": True, "detail": "atspi", "needs": []}},
+                    "pointer": {"available": True, "detail": "overlay"},
+                }
+
+            def windows(self):
+                return [FakeWindow("win:1", "Terminal")]
+
+            def tree(self, ref, **_kw):
+                return f"# {ref}\n[button] Save  ref=@s1:e1"
+
+            def tree_page(self, snapshot_id, **_kw):
+                return {
+                    "snapshot": snapshot_id,
+                    "total": 1,
+                    "offset": 0,
+                    "nodes": [{"role": "button", "name": "Save", "ref": "@s1:e1"}],
+                }
+
+            def find(self, query, window=None):
+                return [FakeElement("@s1:e1", "button", query, "", ["click"])]
+
+            def terminals(self):
+                return [{"ref": "tmux:%0", "program": "bash", "cwd": "/tmp", "title": "shell"}]
+
+        nr = FakeNr()
+
+        cases = [
+            (["--json", "caps"], cli.cmd_caps, lambda d: (
+                self.assertEqual(d["platform"], "wayland-kwin"),
+                self.assertIn("windows", d),
+                self.assertIn("backends", d),
+            )),
+            (["--json", "windows"], cli.cmd_windows, lambda d: (
+                self.assertIsInstance(d, list),
+                self.assertEqual(d[0]["ref"], "win:1"),
+                self.assertEqual(d[0]["title"], "Terminal"),
+            )),
+            (["--json", "tree", "--window", "win:1"], cli.cmd_tree, lambda d: (
+                self.assertEqual(d["window"], "win:1"),
+                self.assertIn("@s1:e1", d["tree"]),
+            )),
+            (["--json", "tree-page", "s1", "--query", "Save"], cli.cmd_tree_page, lambda d: (
+                self.assertEqual(d["snapshot"], "s1"),
+                self.assertEqual(d["total"], 1),
+                self.assertEqual(d["nodes"][0]["ref"], "@s1:e1"),
+            )),
+            (["--json", "find", "Save", "--window", "win:1"], cli.cmd_find, lambda d: (
+                self.assertIsInstance(d, list),
+                self.assertEqual(d[0]["ref"], "@s1:e1"),
+                self.assertEqual(d[0]["role"], "button"),
+                self.assertEqual(d[0]["name"], "Save"),
+                self.assertEqual(d[0]["actions"], ["click"]),
+            )),
+            (["--json", "terms"], cli.cmd_terms, lambda d: (
+                self.assertIsInstance(d, list),
+                self.assertEqual(d[0]["ref"], "tmux:%0"),
+                self.assertEqual(d[0]["program"], "bash"),
+            )),
+        ]
+
+        for argv, fn, check in cases:
+            args = p.parse_args(argv)
+            self.assertTrue(args.json)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                fn(nr, args)
+            parsed = json.loads(buf.getvalue())
+            check(parsed)
+
 
 if __name__ == "__main__":
     unittest.main()
