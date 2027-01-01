@@ -118,7 +118,7 @@ class _UInputBase:
             self._sink(events)
             return
         if self._fd is None:
-            raise RuntimeError("sanal uinput aygıtı açık değil")
+            raise RuntimeError("virtual uinput device is not open")
         buf = b"".join(pack_event(t, c, v) for t, c, v in events)
         os.write(self._fd, buf)
 
@@ -170,7 +170,7 @@ class VirtualPen(_UInputBase):
             return BTN_STYLUS if gnome48_plus else BTN_STYLUS2
         if button == "middle":
             return BTN_STYLUS2 if gnome48_plus else BTN_STYLUS
-        raise ValueError(f"bilinmeyen fare düğmesi: {button!r}")
+        raise ValueError(f"unknown mouse button: {button!r}")
 
     def click(self, ax: int, ay: int, button: str = "left", count: int = 1,
               gnome48_plus: bool = False, delay: float = 0.015) -> None:

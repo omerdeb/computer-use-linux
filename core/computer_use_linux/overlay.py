@@ -289,7 +289,7 @@ def draw_grid_overlay(img: Any, step: Optional[int] = None) -> Any:
         step_val = 100 if img.width <= 1200 else 200
     else:
         if isinstance(step, bool) or not isinstance(step, int) or step < 10:
-            raise ValueError(f"step en az 10 olan bir tam sayı olmalı, gelen: {step!r}")
+            raise ValueError(f"step must be an integer >= 10, got: {step!r}")
         step_val = step
 
     base = img.convert("RGBA").copy()

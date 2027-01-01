@@ -46,17 +46,17 @@ def deliver_type(cul, text: str, window_ref: Optional[str] = None,
         bref = cul._live(ref)
         res = gui.insert_text(bref, text)
         if not res.get("ok"):
-            raise RuntimeError(res.get("error") or "AT-SPI arka plan yazma başarısız")
+            raise RuntimeError(res.get("error") or "AT-SPI background typing failed")
         return res
     if window_ref and getattr(cul.desktop, "name", "") == "hyprland":
         if not window_ref.startswith("win:"):
-            raise ValueError("Hyprland arka plan girdisi win:... ref'i ister")
+            raise ValueError("Hyprland background input requires a win:... ref")
         presses = hyprland_bg.text_to_key_presses(text)
         cnt = hyprland_bg.send_key_state(window_ref[4:], presses)
         return {"ok": True, "route": "hyprland-sendkeystate", "sent": cnt}
     raise RuntimeError(
-        "bu hedef için arka plan klavye kanalı yok (öğe ref'i, CUL_DEVTOOLS ile browser_tab "
-        "veya Hyprland penceresi gerekir)"
+        "no background keyboard channel for this target (requires element ref, browser_tab with CUL_DEVTOOLS, "
+        "or a Hyprland window)"
     )
 
 
@@ -69,18 +69,18 @@ def deliver_key(cul, combo: str, window_ref: Optional[str] = None,
         bref = cul._live(ref)
         if not gui.element_key_action(bref, combo):
             raise RuntimeError(
-                f"öğede arka plan tuş eylemi yok ({combo!r}; Enter/Space düğme, bağlantı, kutuda çalışır)"
+                f"element has no background key action ({combo!r}; Enter/Space works on buttons, links, and checkboxes)"
             )
         return {"ok": True, "route": "atspi-action"}
     if window_ref and getattr(cul.desktop, "name", "") == "hyprland":
         if not window_ref.startswith("win:"):
-            raise ValueError("Hyprland arka plan girdisi win:... ref'i ister")
+            raise ValueError("Hyprland background input requires a win:... ref")
         press = hyprland_bg.chord_to_key_press(combo)
         cnt = hyprland_bg.send_key_state(window_ref[4:], [press])
         return {"ok": True, "route": "hyprland-sendkeystate", "sent": cnt}
     raise RuntimeError(
-        "bu hedef için arka plan tuş kanalı yok (öğe ref'i, CUL_DEVTOOLS ile browser_tab "
-        "veya Hyprland penceresi gerekir)"
+        "no background key channel for this target (requires element ref, browser_tab with CUL_DEVTOOLS, "
+        "or a Hyprland window)"
     )
 
 
@@ -99,7 +99,7 @@ def _ensure_pen_route(cul) -> None:
     pname = getattr(cul.desktop, "name", "")
     ok, msg = virtual_pen.available(pname)
     if not ok:
-        raise RuntimeError(f"arka plan fare kanalı kullanılamıyor: {msg}")
+        raise RuntimeError(f"background mouse channel is unavailable: {msg}")
 
 
 def deliver_click(cul, x: int, y: int, button: str = "left", count: int = 1,
