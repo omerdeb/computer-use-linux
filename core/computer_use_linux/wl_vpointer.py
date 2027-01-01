@@ -54,7 +54,7 @@ class VirtualPointer:
                     if body[8:8 + slen - 1].decode() == IFACE:
                         found = gname
             if found is None:
-                raise RuntimeError(f"bileşimci {IFACE} sunmuyor (wlroots tabanlı değil)")
+                raise RuntimeError(f"compositor does not advertise {IFACE} (not wlroots-based)")
             manager = self._new_id()
             self._send(_msg(registry, 0, struct.pack("<I", found) + _string(IFACE)
                             + struct.pack("<II", 1, manager)))
@@ -78,7 +78,7 @@ class VirtualPointer:
         while len(buf) < n:
             chunk = self._sock.recv(n - len(buf))
             if not chunk:
-                raise ConnectionError("bileşimci bağlantıyı kapattı")
+                raise ConnectionError("compositor closed the connection")
             buf += chunk
         return buf
 
@@ -94,7 +94,7 @@ class VirtualPointer:
                 return
             if obj == 1 and op == 0:                                    # wl_display.error
                 code = struct.unpack_from("<I", body, 4)[0]
-                raise RuntimeError(f"Wayland protokol hatası (kod {code})")
+                raise RuntimeError(f"Wayland protocol error (code {code})")
             yield obj, op, body
 
     @staticmethod
