@@ -204,18 +204,18 @@ class GuiBackend(Backend):
         if not window_ref:
             ws = self.windows()
             if not ws:
-                raise RuntimeError("erişilebilirlik ağacında pencere yok")
+                raise RuntimeError("no windows in accessibility tree")
             focused = [w for w in ws if w.focused]
             window_ref = (focused or ws)[0].ref
         path = self._parse_ref(window_ref)
         if not path:
-            raise ValueError(f"geçersiz pencere ref'i: {window_ref!r} "
-                             "(win:… `windows` çıktısından ya da atspi:…)")
+            raise ValueError(f"invalid window ref: {window_ref!r} "
+                             "(expected win:… from `windows` output or atspi:…)")
         node = A.get_desktop(0).get_child_at_index(path[0])
         for idx in path[1:]:
             node = node.get_child_at_index(idx) if node else None
         if node is None:
-            raise RuntimeError(f"pencere bulunamadı: {window_ref}")
+            raise RuntimeError(f"window not found: {window_ref}")
         # Kapalı menüler, gizli sekmeler ağaçta durur ama ekranda yoktur; onları
         # göstermek modeli görünmeyen öğeye tıklamaya iter. Pencerenin kendisi
         # SHOWING değilse (simge durumu) süzgeç kapatılır, yoksa ağaç boşalır.

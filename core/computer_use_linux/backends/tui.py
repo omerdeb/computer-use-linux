@@ -258,7 +258,7 @@ class _PipeSession:
 
     def write(self, data: bytes) -> None:
         if self.proc.poll() is not None or self.proc.stdin is None:
-            raise RuntimeError("oturumun kabuğu kapanmış")
+            raise RuntimeError("session shell has exited")
         # boruda satır düzenleme yok: Enter (\r) kabuğa satır sonu olarak gitmeli
         text = data.decode("utf-8", "replace").replace("\r", "\r\n")
         self.proc.stdin.write(text.encode(self.encoding, "replace"))
